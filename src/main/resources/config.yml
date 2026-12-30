@@ -1,9 +1,9 @@
 category-menu:
-  title: "§8Скупщик — Категории"
+  title: "§8✦ §x§F§F§D§7§0§0Скупщик §8✦ §7Категории"
   size: 27
 
 item-menu:
-  title: "§8Скупщик — %category%"
+  title: "§8✦ §x§F§F§D§7§0§0%category%"
   size: 54
   back-slot: 49
   prev-slot: 45
@@ -12,10 +12,10 @@ item-menu:
 
 categories:
   ores:
-    slot: 10
+    slot: 11
     title: "Руды и минералы"
     icon: DIAMOND
-    display-name: "§bРуды и минералы"
+    display-name: "§x§5§5§F§F§F§F✦ §bРуды и минералы §x§5§5§F§F§F§F✦"
     items:
       10: { material: DIAMOND,         price: 500.0, display-name: "§fАлмаз" }
       11: { material: IRON_INGOT,      price: 80.0,  display-name: "§fЖелезный слиток" }
@@ -28,10 +28,10 @@ categories:
       18: { material: COPPER_INGOT,    price: 10.0,  display-name: "§fМедный слиток" }
 
   farming:
-    slot: 12
+    slot: 13
     title: "Сельское хозяйство"
     icon: WHEAT
-    display-name: "§aСельское хозяйство"
+    display-name: "§x§7§C§F§F§5§5✦ §aСельское хозяйство §x§7§C§F§F§5§5✦"
     items:
       10:  { material: WHEAT,          price: 5.0,   display-name: "§fПшеница" }
       11:  { material: CARROT,         price: 4.0,   display-name: "§fМорковь" }
@@ -69,10 +69,10 @@ categories:
       43:  { material: GLOW_INK_SAC,   price: 15.0,  display-name: "§fСветящийся чернильный мешок" }
 
   undead_loot:
-    slot: 14
+    slot: 15
     title: "Лут с нежити"
     icon: ROTTEN_FLESH
-    display-name: "§cЛут с нежити"
+    display-name: "§x§F§F§5§5§5§5✦ §cЛут с нежити §x§F§F§5§5§5§5✦"
     items:
       10: { material: ROTTEN_FLESH,          price: 3.0,    display-name: "§fГнилая плоть" }
       11: { material: BONE,                  price: 10.0,   display-name: "§fКость" }
@@ -101,10 +101,10 @@ categories:
       34: { material: SNOWBALL,              price: 3.0,    display-name: "§fСнежок" }
 
   blocks:
-    slot: 16
+    slot: 17
     title: "Основные блоки"
     icon: STONE
-    display-name: "§7Основные блоки"
+    display-name: "§x§A§A§A§A§A§A✦ §7Основные блоки §x§A§A§A§A§A§A✦"
     items:
       10: { material: DIRT,              price: 1.0,  display-name: "§fЗемля" }
       11: { material: COBBLESTONE,       price: 1.0,  display-name: "§fБулыжник" }
