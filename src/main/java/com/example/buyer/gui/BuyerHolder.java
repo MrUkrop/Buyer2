@@ -30,4 +30,4 @@ public class BuyerHolder implements InventoryHolder {
     public String getSearchQuery() { return searchQuery; }
     public int getPage() { return page; }
     public void setPage(int page) { this.page = page; }
-}pp
+}
