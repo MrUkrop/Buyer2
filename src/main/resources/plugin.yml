@@ -1,0 +1,15 @@
+name: BuyerPlugin
+version: 1.0.0
+main: com.example.buyer.BuyerPlugin
+api-version: '1.21'
+depend: [Vault]
+commands:
+  buyer:
+    description: Открыть меню скупщика
+    usage: /buyer [search <предмет>|reload]
+    permission: buyer.use
+permissions:
+  buyer.use:
+    default: true
+  buyer.admin:
+    default: op
