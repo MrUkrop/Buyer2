@@ -11,6 +11,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -36,7 +37,7 @@ public class SearchMenu {
         int totalPages = Math.max(1, (int) Math.ceil(matches.size() / (double) PAGE_SIZE));
         page = Math.max(0, Math.min(page, totalPages - 1));
 
-        String title = "§8Поиск: " + query + " §7(" + (page + 1) + "/" + totalPages + ")";
+        String title = "§8✦ §x§F§F§D§7§0§0Поиск: §f" + query + " §8✦ §7" + (page + 1) + "/" + totalPages;
         BuyerHolder holder = new BuyerHolder(BuyerHolder.Type.SEARCH, null, query);
         holder.setPage(page);
         Inventory inv = Bukkit.createInventory(holder, 54, title);
@@ -49,19 +50,27 @@ public class SearchMenu {
             Match match = matches.get(i);
             ItemStack stack = new ItemStack(match.item.getMaterial());
             ItemMeta meta = stack.getItemMeta();
-            meta.setDisplayName(match.item.getDisplayName());
-            meta.setLore(List.of(
-                    "§7Цена: §e" + match.item.getPrice() + " монет",
+            meta.setDisplayName("§f✦ §x§F§F§D§7§0§0" + match.item.getDisplayName() + " §f✦");
+            meta.setLore(Arrays.asList(
+                    "§8━━━━━━━━━━━━━━━━━━",
+                    "§7Цена: §e" + match.item.getPrice() + " §6монет",
                     "§7Категория: §f" + match.categoryId,
-                    "§7Нажмите, чтобы продать всё"
+                    "",
+                    "§aНажмите, чтобы продать всё",
+                    "§8━━━━━━━━━━━━━━━━━━"
             ));
             stack.setItemMeta(meta);
             inv.setItem(i - start, stack);
         }
 
-        if (page > 0) inv.setItem(45, ItemMenu.createButton(Material.ARROW, "§aПредыдущая страница"));
-        if (page < totalPages - 1) inv.setItem(48, ItemMenu.createButton(Material.ARROW, "§aСледующая страница"));
-        inv.setItem(49, ItemMenu.createButton(Material.BARRIER, "§cНазад к категориям"));
+        ItemStack frame = ItemMenu.createButton(Material.GRAY_STAINED_GLASS_PANE, "§8");
+        for (int i = 45; i < 54; i++) {
+            inv.setItem(i, frame);
+        }
+
+        if (page > 0) inv.setItem(45, ItemMenu.createButton(Material.ARROW, "§e◀ Предыдущая"));
+        if (page < totalPages - 1) inv.setItem(48, ItemMenu.createButton(Material.ARROW, "§eСледующая ▶"));
+        inv.setItem(49, ItemMenu.createButton(Material.BARRIER, "§c✖ Назад"));
         inv.setItem(53, ItemMenu.createButton(Material.PAPER, "§7Страница " + (page + 1) + "/" + totalPages));
 
         player.openInventory(inv);
