@@ -32,8 +32,6 @@ public class BuyerPlugin extends JavaPlugin {
         if (getCommand("buyer") != null) {
             getCommand("buyer").setTabCompleter(new BuyerTabCompleter(this));
         }
-
-        getLogger().info("BuyerPlugin включён. Категорий: " + buyerConfig.getCategories().size());
     }
 
     @Override
@@ -47,7 +45,8 @@ public class BuyerPlugin extends JavaPlugin {
             return true;
         }
 
-        if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
+        // /buyer reload
+        if (args.length >= 1 && args[0].equalsIgnoreCase("reload")) {
             if (!player.hasPermission("buyer.admin")) {
                 player.sendMessage("§cНет прав.");
                 return true;
@@ -58,16 +57,22 @@ public class BuyerPlugin extends JavaPlugin {
             return true;
         }
 
-        if (args.length >= 2 && args[0].equalsIgnoreCase("search")) {
+        // /buyer search <запрос>
+        if (args.length >= 1 && args[0].equalsIgnoreCase("search")) {
+            if (args.length < 2) {
+                player.sendMessage("§cИспользование: §e/buyer search <название предмета>");
+                return true;
+            }
             String query = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
             if (query.isBlank()) {
-                player.sendMessage("§cУкажите название предмета: /buyer search <предмет>");
+                player.sendMessage("§cУкажите название предмета.");
                 return true;
             }
             SearchMenu.open(player, buyerConfig, query, 0);
             return true;
         }
 
+        // /buyer
         CategoryMenu.open(player, buyerConfig);
         return true;
     }
