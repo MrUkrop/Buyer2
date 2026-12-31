@@ -3,6 +3,7 @@ package com.example.buyer.gui;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.config.CategoryConfig;
 import com.example.buyer.config.ItemConfig;
+import com.example.buyer.progression.ProgressionManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -18,12 +19,15 @@ import java.util.List;
 public class ItemMenu {
     private static final int PAGE_SIZE = 45;
 
-    public static void open(Player player, BuyerConfig config, CategoryConfig category, int page) {
+    public static void open(Player player, BuyerConfig config, CategoryConfig category,
+                            int page, ProgressionManager progression) {
         List<ItemConfig> all = new ArrayList<>(category.getItems().values());
         all.sort(Comparator.comparingDouble(ItemConfig::getPrice));
 
         int totalPages = Math.max(1, (int) Math.ceil(all.size() / (double) PAGE_SIZE));
         page = Math.max(0, Math.min(page, totalPages - 1));
+
+        double multiplier = progression.getMultiplier(player.getUniqueId());
 
         String title = config.getItemTitle()
                 .replace("%category%", category.getTitle())
@@ -38,14 +42,18 @@ public class ItemMenu {
 
         for (int i = start; i < end; i++) {
             ItemConfig item = all.get(i);
+            int inInv = countItem(player, item.getMaterial());
+            double finalPrice = item.getPrice() * multiplier;
+
             ItemStack stack = new ItemStack(item.getMaterial());
             ItemMeta meta = stack.getItemMeta();
             meta.setDisplayName("§f✦ §x§F§F§D§7§0§0" + item.getDisplayName() + " §f✦");
             meta.setLore(Arrays.asList(
                     "§8━━━━━━━━━━━━━━━━━━",
-                    "§7Цена за 1 шт.: §e" + item.getPrice() + " §6монет",
-                    "§7В инвентаре: §f" + countItem(player, item.getMaterial()) + " шт.",
-                    "§7Сумма продажи: §a" + (countItem(player, item.getMaterial()) * item.getPrice()) + " §6монет",
+                    "§7Цена за 1 шт.: §e" + finalPrice + " §6монет",
+                    "§7Базовая цена: §8" + item.getPrice() + " §6монет",
+                    "§7В инвентаре: §f" + inInv + " шт.",
+                    "§7Сумма продажи: §a" + (inInv * finalPrice) + " §6монет",
                     "",
                     "§aНажмите, чтобы продать всё",
                     "§8━━━━━━━━━━━━━━━━━━"
@@ -54,21 +62,15 @@ public class ItemMenu {
             inv.setItem(i - start, stack);
         }
 
-        // Рамка внизу
         ItemStack frame = createButton(Material.GRAY_STAINED_GLASS_PANE, "§8");
         for (int i = 45; i < 54; i++) {
             inv.setItem(i, frame);
         }
 
-        if (page > 0) {
-            inv.setItem(config.getPrevSlot(), createButton(Material.ARROW, "§x§F§F§D§7§0§0◀ §eПредыдущая страница"));
-        }
-        if (page < totalPages - 1) {
-            inv.setItem(config.getNextSlot(), createButton(Material.ARROW, "§x§F§F§D§7§0§0Следующая страница §e▶"));
-        }
-        inv.setItem(config.getBackSlot(), createButton(Material.BARRIER, "§x§F§F§5§5§5§5✖ §cНазад к категориям"));
-        inv.setItem(config.getPageInfoSlot(), createButton(Material.PAPER,
-                "§x§F§F§D§7§0§0Страница §f" + (page + 1) + " §8/ §7" + totalPages));
+        if (page > 0) inv.setItem(config.getPrevSlot(), createButton(Material.ARROW, "§e◀ Предыдущая"));
+        if (page < totalPages - 1) inv.setItem(config.getNextSlot(), createButton(Material.ARROW, "§eСледующая ▶"));
+        inv.setItem(config.getBackSlot(), createButton(Material.BARRIER, "§c✖ Назад к категориям"));
+        inv.setItem(config.getPageInfoSlot(), createButton(Material.PAPER, "§7Страница " + (page + 1) + "/" + totalPages));
 
         player.openInventory(inv);
     }
