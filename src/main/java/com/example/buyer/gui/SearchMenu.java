@@ -3,6 +3,7 @@ package com.example.buyer.gui;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.config.CategoryConfig;
 import com.example.buyer.config.ItemConfig;
+import com.example.buyer.progression.ProgressionManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -18,9 +19,11 @@ import java.util.List;
 public class SearchMenu {
     private static final int PAGE_SIZE = 45;
 
-    public static void open(Player player, BuyerConfig config, String query, int page) {
+    public static void open(Player player, BuyerConfig config, String query, int page,
+                            ProgressionManager progression) {
         List<Match> matches = new ArrayList<>();
         String lower = query.toLowerCase();
+        double multiplier = progression.getMultiplier(player.getUniqueId());
 
         for (CategoryConfig cat : config.getCategories().values()) {
             for (ItemConfig item : cat.getItems().values()) {
@@ -48,12 +51,14 @@ public class SearchMenu {
 
         for (int i = start; i < end; i++) {
             Match match = matches.get(i);
+            double finalPrice = match.item.getPrice() * multiplier;
+
             ItemStack stack = new ItemStack(match.item.getMaterial());
             ItemMeta meta = stack.getItemMeta();
             meta.setDisplayName("§f✦ §x§F§F§D§7§0§0" + match.item.getDisplayName() + " §f✦");
             meta.setLore(Arrays.asList(
                     "§8━━━━━━━━━━━━━━━━━━",
-                    "§7Цена: §e" + match.item.getPrice() + " §6монет",
+                    "§7Цена: §e" + finalPrice + " §6монет",
                     "§7Категория: §f" + match.categoryId,
                     "",
                     "§aНажмите, чтобы продать всё",
