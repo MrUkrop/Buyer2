@@ -9,6 +9,7 @@ import com.example.buyer.gui.BuyerHolder;
 import com.example.buyer.gui.CategoryMenu;
 import com.example.buyer.gui.ItemMenu;
 import com.example.buyer.gui.SearchMenu;
+import com.example.buyer.progression.ProgressionManager;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -21,7 +22,9 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GuiListener implements Listener {
     private final BuyerPlugin plugin;
@@ -56,14 +59,19 @@ public class GuiListener implements Listener {
             case CATEGORY -> handleCategoryClick(player, slot);
             case ITEM -> handleItemClick(player, holder, slot);
             case SEARCH -> handleSearchClick(player, holder, slot);
+            case LEVEL_INFO -> handleLevelInfoClick(player, slot);
         }
     }
 
     private void handleCategoryClick(Player player, int slot) {
         BuyerConfig config = plugin.getBuyerConfig();
+        if (slot == config.getCategorySize() - 1) {
+            CategoryMenu.openLevelInfo(player, config, plugin.getProgressionManager());
+            return;
+        }
         for (CategoryConfig cat : config.getCategories().values()) {
             if (cat.getSlot() == slot) {
-                ItemMenu.open(player, config, cat, 0);
+                ItemMenu.open(player, config, cat, 0, plugin.getProgressionManager());
                 return;
             }
         }
@@ -71,19 +79,20 @@ public class GuiListener implements Listener {
 
     private void handleItemClick(Player player, BuyerHolder holder, int slot) {
         BuyerConfig config = plugin.getBuyerConfig();
+        ProgressionManager prog = plugin.getProgressionManager();
         CategoryConfig category = config.getCategories().get(holder.getCategoryId());
         if (category == null) return;
 
         if (slot == config.getBackSlot()) {
-            CategoryMenu.open(player, config);
+            CategoryMenu.open(player, config, prog);
             return;
         }
         if (slot == config.getPrevSlot()) {
-            ItemMenu.open(player, config, category, holder.getPage() - 1);
+            ItemMenu.open(player, config, category, holder.getPage() - 1, prog);
             return;
         }
         if (slot == config.getNextSlot()) {
-            ItemMenu.open(player, config, category, holder.getPage() + 1);
+            ItemMenu.open(player, config, category, holder.getPage() + 1, prog);
             return;
         }
         if (slot == config.getPageInfoSlot()) return;
@@ -99,18 +108,19 @@ public class GuiListener implements Listener {
 
     private void handleSearchClick(Player player, BuyerHolder holder, int slot) {
         BuyerConfig config = plugin.getBuyerConfig();
+        ProgressionManager prog = plugin.getProgressionManager();
         String query = holder.getSearchQuery();
 
         if (slot == 49) {
-            CategoryMenu.open(player, config);
+            CategoryMenu.open(player, config, prog);
             return;
         }
         if (slot == 45) {
-            SearchMenu.open(player, config, query, holder.getPage() - 1);
+            SearchMenu.open(player, config, query, holder.getPage() - 1, prog);
             return;
         }
         if (slot == 48) {
-            SearchMenu.open(player, config, query, holder.getPage() + 1);
+            SearchMenu.open(player, config, query, holder.getPage() + 1, prog);
             return;
         }
         if (slot == 53 || slot >= 45) return;
@@ -127,6 +137,12 @@ public class GuiListener implements Listener {
                     return;
                 }
             }
+        }
+    }
+
+    private void handleLevelInfoClick(Player player, int slot) {
+        if (slot == 40) {
+            CategoryMenu.open(player, plugin.getBuyerConfig(), plugin.getProgressionManager());
         }
     }
 
@@ -147,7 +163,10 @@ public class GuiListener implements Listener {
             return;
         }
 
-        double total = count * itemConfig.getPrice();
+        ProgressionManager prog = plugin.getProgressionManager();
+        double multiplier = prog.getMultiplier(player.getUniqueId());
+        double total = count * itemConfig.getPrice() * multiplier;
+
         EconomyHook eco = plugin.getEconomyHook();
         if (!eco.deposit(player, total)) {
             player.sendMessage("§cОшибка зачисления монет. Предметы не списаны.");
@@ -167,6 +186,10 @@ public class GuiListener implements Listener {
             }
         }
 
-        player.sendMessage("§aПродано §e" + count + " шт. §aза §e" + total + " монет.");
+        player.sendMessage("§8✦ §aПродано §e" + count + " шт. §aза §e" + total + " §6монет §7(x" + String.format("%.2f", multiplier) + ")");
+
+        Map<Material, Integer> sold = new HashMap<>();
+        sold.put(material, count);
+        prog.addProgress(player, sold);
     }
 }
