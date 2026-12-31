@@ -10,6 +10,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -42,16 +43,35 @@ public class CategoryMenu {
         int level = progression.getLevel(player.getUniqueId());
         double mult = progression.getMultiplier(player.getUniqueId());
 
+        List<String> lore = new ArrayList<>();
+        lore.add("§8━━━━━━━━━━━━━━━━━━");
+        lore.add("§7Уровень: §e" + level + "§8/§7" + progression.getMaxLevel());
+        lore.add("§7Множитель цены: §ax" + String.format("%.2f", mult));
+
+        if (level >= progression.getMaxLevel()) {
+            lore.add("§aМаксимальный уровень достигнут!");
+        } else {
+            Map<Material, Integer> req = progression.getRequirements(level);
+            if (req.isEmpty()) {
+                lore.add("§cТребования не настроены в config.yml");
+            } else {
+                lore.add("");
+                lore.add("§6Для перехода на §e" + (level + 1) + " §6уровень нужно сдать:");
+                req.forEach((mat, need) -> {
+                    int have = progression.getProgress(player.getUniqueId(), mat);
+                    String status = have >= need ? "§a✔" : "§c✖";
+                    lore.add("§8 • " + status + " §f" + mat.name() + " §7" + have + "§8/§7" + need);
+                });
+            }
+            lore.add("");
+            lore.add("§aНажмите, чтобы открыть подробности");
+        }
+        lore.add("§8━━━━━━━━━━━━━━━━━━");
+
         ItemStack info = new ItemStack(Material.EXPERIENCE_BOTTLE);
         ItemMeta infoMeta = info.getItemMeta();
         infoMeta.setDisplayName("§x§F§F§D§7§0§0✦ §eУровень скупщика §x§F§F§D§7§0§0✦");
-        infoMeta.setLore(Arrays.asList(
-                "§8━━━━━━━━━━━━━━━━━━",
-                "§7Уровень: §e" + level + "§8/§7" + progression.getMaxLevel(),
-                "§7Множитель цены: §ax" + String.format("%.2f", mult),
-                "§aНажмите, чтобы посмотреть требования",
-                "§8━━━━━━━━━━━━━━━━━━"
-        ));
+        infoMeta.setLore(lore);
         info.setItemMeta(infoMeta);
         inv.setItem(config.getCategorySize() - 1, info);
 
@@ -79,6 +99,36 @@ public class CategoryMenu {
         inv.setItem(4, info);
 
         Map<Material, Integer> req = progression.getRequirements(level);
+
+        // Звезда в слоте 22 — подсказка с предметами для следующего уровня
+        ItemStack star = new ItemStack(Material.NETHER_STAR);
+        ItemMeta starMeta = star.getItemMeta();
+        if (level >= progression.getMaxLevel()) {
+            starMeta.setDisplayName("§x§F§F§D§7§0§0✦ Максимальный уровень ✦");
+            starMeta.setLore(List.of("§7Вы уже достигли максимального уровня!"));
+        } else if (req.isEmpty()) {
+            starMeta.setDisplayName("§x§F§F§D§7§0§0✦ Требования не настроены ✦");
+            starMeta.setLore(List.of(
+                    "§cВ config.yml не заданы требования для уровня " + level,
+                    "§7Добавьте секцию progression.requirements." + level
+            ));
+        } else {
+            starMeta.setDisplayName("§x§F§F§D§7§0§0✦ Что нужно сдать ✦");
+            List<String> lore = new ArrayList<>();
+            lore.add("§8━━━━━━━━━━━━━━━━━━");
+            lore.add("§7Для перехода на §e" + (level + 1) + " §7уровень:");
+            req.forEach((mat, need) -> {
+                int have = progression.getProgress(player.getUniqueId(), mat);
+                String status = have >= need ? "§a✔" : "§c✖";
+                lore.add("§8 • " + status + " §f" + mat.name() + " §7" + have + "§8/§7" + need);
+            });
+            lore.add("§8━━━━━━━━━━━━━━━━━━");
+            starMeta.setLore(lore);
+        }
+        star.setItemMeta(starMeta);
+        inv.setItem(22, star);
+
+        // Иконки предметов с прогрессом
         int slot = 10;
         for (Map.Entry<Material, Integer> entry : req.entrySet()) {
             Material mat = entry.getKey();
@@ -97,15 +147,6 @@ public class CategoryMenu {
             ));
             stack.setItemMeta(meta);
             inv.setItem(slot++, stack);
-        }
-
-        if (req.isEmpty()) {
-            ItemStack max = new ItemStack(Material.NETHER_STAR);
-            ItemMeta meta = max.getItemMeta();
-            meta.setDisplayName("§x§F§F§D§7§0§0✦ Максимальный уровень ✦");
-            meta.setLore(List.of("§7Вы уже достигли максимального уровня!"));
-            max.setItemMeta(meta);
-            inv.setItem(22, max);
         }
 
         ItemStack back = new ItemStack(Material.BARRIER);
