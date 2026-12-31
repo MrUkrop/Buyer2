@@ -72,7 +72,8 @@ public class BuyerPlugin extends JavaPlugin {
                 player.sendMessage("§7Требования для следующего уровня:");
                 req.forEach((mat, need) -> {
                     int has = progressionManager.getProgress(player.getUniqueId(), mat);
-                    player.sendMessage("§8 • §f" + mat.name() + " §7" + has + "§8/§7" + need);
+                    player.sendMessage("§8 • §f" + CategoryMenu.materialName(mat)
+                            + " §7" + has + "§8/§7" + need);
                 });
             } else {
                 player.sendMessage("§aМаксимальный уровень достигнут!");
