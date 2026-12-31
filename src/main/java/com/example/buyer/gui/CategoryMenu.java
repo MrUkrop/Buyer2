@@ -60,7 +60,7 @@ public class CategoryMenu {
                 req.forEach((mat, need) -> {
                     int have = progression.getProgress(player.getUniqueId(), mat);
                     String status = have >= need ? "§a✔" : "§c✖";
-                    lore.add("§8 • " + status + " §f" + mat.name() + " §7" + have + "§8/§7" + need);
+                    lore.add("§8 • " + status + " §f" + materialName(mat) + " §7" + have + "§8/§7" + need);
                 });
             }
             lore.add("");
@@ -120,7 +120,7 @@ public class CategoryMenu {
             req.forEach((mat, need) -> {
                 int have = progression.getProgress(player.getUniqueId(), mat);
                 String status = have >= need ? "§a✔" : "§c✖";
-                lore.add("§8 • " + status + " §f" + mat.name() + " §7" + have + "§8/§7" + need);
+                lore.add("§8 • " + status + " §f" + materialName(mat) + " §7" + have + "§8/§7" + need);
             });
             lore.add("§8━━━━━━━━━━━━━━━━━━");
             starMeta.setLore(lore);
@@ -137,7 +137,7 @@ public class CategoryMenu {
 
             ItemStack stack = new ItemStack(mat);
             ItemMeta meta = stack.getItemMeta();
-            meta.setDisplayName("§f✦ " + mat.name());
+            meta.setDisplayName("§f✦ " + materialName(mat));
             meta.setLore(Arrays.asList(
                     "§8━━━━━━━━━━━━━━━━━━",
                     "§7Нужно сдать: §e" + need + " §7шт.",
@@ -156,6 +156,31 @@ public class CategoryMenu {
         inv.setItem(40, back);
 
         player.openInventory(inv);
+    }
+
+    public static String materialName(Material mat) {
+        return switch (mat) {
+            case COBBLESTONE -> "Булыжник";
+            case DIRT -> "Земля";
+            case WHEAT -> "Пшеница";
+            case ROTTEN_FLESH -> "Гнилая плоть";
+            case IRON_INGOT -> "Железный слиток";
+            case COAL -> "Уголь";
+            case BONE -> "Кость";
+            case GOLD_INGOT -> "Золотой слиток";
+            case STRING -> "Нить";
+            case DIAMOND -> "Алмаз";
+            case REDSTONE -> "Редстоун";
+            case GUNPOWDER -> "Порох";
+            case EMERALD -> "Изумруд";
+            case ENDER_PEARL -> "Жемчуг Края";
+            case BLAZE_ROD -> "Огненный стержень";
+            case ANCIENT_DEBRIS -> "Древние обломки";
+            case GHAST_TEAR -> "Слеза гаста";
+            case NETHERITE_INGOT -> "Незеритовый слиток";
+            case TOTEM_OF_UNDYING -> "Тотем бессмертия";
+            default -> mat.name();
+        };
     }
 
     private static ItemStack createFrame() {
