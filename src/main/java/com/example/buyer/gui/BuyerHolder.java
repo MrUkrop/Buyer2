@@ -4,7 +4,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 
 public class BuyerHolder implements InventoryHolder {
-    public enum Type { CATEGORY, ITEM, SEARCH }
+    public enum Type { CATEGORY, ITEM, SEARCH, LEVEL_INFO }
 
     private final Type type;
     private final String categoryId;
