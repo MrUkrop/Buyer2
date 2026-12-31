@@ -19,6 +19,7 @@ public class BuyerTabCompleter implements TabCompleter {
         List<String> suggestions = new ArrayList<>();
         if (args.length == 1) {
             suggestions.add("search");
+            suggestions.add("level");
             if (sender.hasPermission("buyer.admin")) suggestions.add("reload");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("search")) {
             String partial = args[1].toLowerCase();
