@@ -1,9 +1,11 @@
 package com.example.buyer;
 
+import com.example.buyer.autosell.AutoSellManager;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.economy.EconomyHook;
 import com.example.buyer.gui.CategoryMenu;
 import com.example.buyer.gui.SearchMenu;
+import com.example.buyer.listener.AutoSellListener;
 import com.example.buyer.listener.GuiListener;
 import com.example.buyer.progression.ProgressionManager;
 import org.bukkit.command.Command;
@@ -17,6 +19,7 @@ public class BuyerPlugin extends JavaPlugin {
     private BuyerConfig buyerConfig;
     private EconomyHook economyHook;
     private ProgressionManager progressionManager;
+    private AutoSellManager autoSellManager;
 
     @Override
     public void onEnable() {
@@ -31,8 +34,10 @@ public class BuyerPlugin extends JavaPlugin {
 
         buyerConfig = new BuyerConfig(getConfig());
         progressionManager = new ProgressionManager(this, getConfig().getConfigurationSection("progression"));
+        autoSellManager = new AutoSellManager(this);
 
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
+        getServer().getPluginManager().registerEvents(new AutoSellListener(this), this);
         if (getCommand("buyer") != null) {
             getCommand("buyer").setTabCompleter(new BuyerTabCompleter(this));
         }
@@ -66,7 +71,7 @@ public class BuyerPlugin extends JavaPlugin {
             double mult = progressionManager.getMultiplier(player.getUniqueId());
             player.sendMessage("§8✦ §x§F§F§D§7§0§0Скупщик §8✦");
             player.sendMessage("§7Уровень: §e" + level + "§8/§7" + progressionManager.getMaxLevel());
-            player.sendMessage("§7Множитель цены: §ax" + String.format("%.2f", mult));
+            player.sendMessage("§7Множитель цены: §ax" + ItemMenu.fmt(mult));
             var req = progressionManager.getRequirements(level);
             if (!req.isEmpty()) {
                 player.sendMessage("§7Требования для следующего уровня:");
@@ -91,7 +96,7 @@ public class BuyerPlugin extends JavaPlugin {
                 player.sendMessage("§cУкажите название предмета.");
                 return true;
             }
-            SearchMenu.open(player, buyerConfig, query, 0, progressionManager);
+            SearchMenu.open(player, buyerConfig, query, 0, progressionManager, autoSellManager);
             return true;
         }
 
@@ -102,4 +107,5 @@ public class BuyerPlugin extends JavaPlugin {
     public BuyerConfig getBuyerConfig() { return buyerConfig; }
     public EconomyHook getEconomyHook() { return economyHook; }
     public ProgressionManager getProgressionManager() { return progressionManager; }
+    public AutoSellManager getAutoSellManager() { return autoSellManager; }
 }
