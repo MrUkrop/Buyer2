@@ -1,5 +1,6 @@
 package com.example.buyer.gui;
 
+import com.example.buyer.autosell.AutoSellManager;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.config.CategoryConfig;
 import com.example.buyer.config.ItemConfig;
@@ -20,7 +21,7 @@ public class SearchMenu {
     private static final int PAGE_SIZE = 45;
 
     public static void open(Player player, BuyerConfig config, String query, int page,
-                            ProgressionManager progression) {
+                            ProgressionManager progression, AutoSellManager autoSell) {
         List<Match> matches = new ArrayList<>();
         String lower = query.toLowerCase();
         double multiplier = progression.getMultiplier(player.getUniqueId());
@@ -52,16 +53,19 @@ public class SearchMenu {
         for (int i = start; i < end; i++) {
             Match match = matches.get(i);
             double finalPrice = match.item.getPrice() * multiplier;
+            boolean auto = autoSell != null && autoSell.isAutoSell(player.getUniqueId(), match.item.getMaterial());
 
             ItemStack stack = new ItemStack(match.item.getMaterial());
             ItemMeta meta = stack.getItemMeta();
             meta.setDisplayName("§f✦ §x§F§F§D§7§0§0" + match.item.getDisplayName() + " §f✦");
             meta.setLore(Arrays.asList(
                     "§8━━━━━━━━━━━━━━━━━━",
-                    "§7Цена: §e" + finalPrice + " §6монет",
+                    "§7Цена: §e" + ItemMenu.fmt(finalPrice) + " §6монет",
                     "§7Категория: §f" + match.categoryId,
+                    "§7Автоскупка: " + (auto ? "§aВкл" : "§cВыкл"),
                     "",
-                    "§aНажмите, чтобы продать всё",
+                    "§aЛКМ — продать всё",
+                    "§eПКМ — переключить автоскупку",
                     "§8━━━━━━━━━━━━━━━━━━"
             ));
             stack.setItemMeta(meta);
@@ -69,9 +73,7 @@ public class SearchMenu {
         }
 
         ItemStack frame = ItemMenu.createButton(Material.GRAY_STAINED_GLASS_PANE, "§8");
-        for (int i = 45; i < 54; i++) {
-            inv.setItem(i, frame);
-        }
+        for (int i = 45; i < 54; i++) inv.setItem(i, frame);
 
         if (page > 0) inv.setItem(45, ItemMenu.createButton(Material.ARROW, "§e◀ Предыдущая"));
         if (page < totalPages - 1) inv.setItem(48, ItemMenu.createButton(Material.ARROW, "§eСледующая ▶"));
