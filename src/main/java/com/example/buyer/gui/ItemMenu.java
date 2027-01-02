@@ -1,5 +1,6 @@
 package com.example.buyer.gui;
 
+import com.example.buyer.autosell.AutoSellManager;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.config.CategoryConfig;
 import com.example.buyer.config.ItemConfig;
@@ -15,12 +16,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public class ItemMenu {
     private static final int PAGE_SIZE = 45;
 
     public static void open(Player player, BuyerConfig config, CategoryConfig category,
-                            int page, ProgressionManager progression) {
+                            int page, ProgressionManager progression, AutoSellManager autoSell) {
         List<ItemConfig> all = new ArrayList<>(category.getItems().values());
         all.sort(Comparator.comparingDouble(ItemConfig::getPrice));
 
@@ -44,18 +46,22 @@ public class ItemMenu {
             ItemConfig item = all.get(i);
             int inInv = countItem(player, item.getMaterial());
             double finalPrice = item.getPrice() * multiplier;
+            double totalSum = inInv * finalPrice;
+            boolean auto = autoSell != null && autoSell.isAutoSell(player.getUniqueId(), item.getMaterial());
 
             ItemStack stack = new ItemStack(item.getMaterial());
             ItemMeta meta = stack.getItemMeta();
             meta.setDisplayName("§f✦ §x§F§F§D§7§0§0" + item.getDisplayName() + " §f✦");
             meta.setLore(Arrays.asList(
                     "§8━━━━━━━━━━━━━━━━━━",
-                    "§7Цена за 1 шт.: §e" + finalPrice + " §6монет",
-                    "§7Базовая цена: §8" + item.getPrice() + " §6монет",
+                    "§7Цена за 1 шт.: §e" + fmt(finalPrice) + " §6монет",
+                    "§7Базовая цена: §8" + fmt(item.getPrice()) + " §6монет",
                     "§7В инвентаре: §f" + inInv + " шт.",
-                    "§7Сумма продажи: §a" + (inInv * finalPrice) + " §6монет",
+                    "§7Сумма продажи: §a" + fmt(totalSum) + " §6монет",
+                    "§7Автоскупка: " + (auto ? "§aВкл" : "§cВыкл"),
                     "",
-                    "§aНажмите, чтобы продать всё",
+                    "§aЛКМ — продать всё",
+                    "§eПКМ — переключить автоскупку",
                     "§8━━━━━━━━━━━━━━━━━━"
             ));
             stack.setItemMeta(meta);
@@ -63,9 +69,7 @@ public class ItemMenu {
         }
 
         ItemStack frame = createButton(Material.GRAY_STAINED_GLASS_PANE, "§8");
-        for (int i = 45; i < 54; i++) {
-            inv.setItem(i, frame);
-        }
+        for (int i = 45; i < 54; i++) inv.setItem(i, frame);
 
         if (page > 0) inv.setItem(config.getPrevSlot(), createButton(Material.ARROW, "§e◀ Предыдущая"));
         if (page < totalPages - 1) inv.setItem(config.getNextSlot(), createButton(Material.ARROW, "§eСледующая ▶"));
@@ -75,13 +79,15 @@ public class ItemMenu {
         player.openInventory(inv);
     }
 
+    public static String fmt(double value) {
+        return String.format(Locale.US, "%.1f", value);
+    }
+
     private static int countItem(Player player, Material material) {
         int count = 0;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack != null && stack.getType() == material) {
-                count += stack.getAmount();
-            }
+            if (stack != null && stack.getType() == material) count += stack.getAmount();
         }
         return count;
     }
