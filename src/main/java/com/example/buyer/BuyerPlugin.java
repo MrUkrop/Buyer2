@@ -4,6 +4,7 @@ import com.example.buyer.autosell.AutoSellManager;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.economy.EconomyHook;
 import com.example.buyer.gui.CategoryMenu;
+import com.example.buyer.gui.ItemMenu;
 import com.example.buyer.gui.SearchMenu;
 import com.example.buyer.listener.AutoSellListener;
 import com.example.buyer.listener.GuiListener;
