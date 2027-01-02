@@ -1,6 +1,7 @@
 package com.example.buyer.listener;
 
 import com.example.buyer.BuyerPlugin;
+import com.example.buyer.autosell.AutoSellManager;
 import com.example.buyer.config.BuyerConfig;
 import com.example.buyer.config.CategoryConfig;
 import com.example.buyer.config.ItemConfig;
@@ -15,16 +16,13 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class GuiListener implements Listener {
     private final BuyerPlugin plugin;
@@ -35,9 +33,7 @@ public class GuiListener implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (event.getInventory().getHolder() instanceof BuyerHolder) {
-            event.setCancelled(true);
-        }
+        if (event.getInventory().getHolder() instanceof BuyerHolder) event.setCancelled(true);
     }
 
     @EventHandler
@@ -57,8 +53,8 @@ public class GuiListener implements Listener {
 
         switch (holder.getType()) {
             case CATEGORY -> handleCategoryClick(player, slot);
-            case ITEM -> handleItemClick(player, holder, slot);
-            case SEARCH -> handleSearchClick(player, holder, slot);
+            case ITEM -> handleItemClick(player, holder, slot, event.getClick());
+            case SEARCH -> handleSearchClick(player, holder, slot, event.getClick());
             case LEVEL_INFO -> handleLevelInfoClick(player, slot);
         }
     }
@@ -71,13 +67,13 @@ public class GuiListener implements Listener {
         }
         for (CategoryConfig cat : config.getCategories().values()) {
             if (cat.getSlot() == slot) {
-                ItemMenu.open(player, config, cat, 0, plugin.getProgressionManager());
+                ItemMenu.open(player, config, cat, 0, plugin.getProgressionManager(), plugin.getAutoSellManager());
                 return;
             }
         }
     }
 
-    private void handleItemClick(Player player, BuyerHolder holder, int slot) {
+    private void handleItemClick(Player player, BuyerHolder holder, int slot, ClickType click) {
         BuyerConfig config = plugin.getBuyerConfig();
         ProgressionManager prog = plugin.getProgressionManager();
         CategoryConfig category = config.getCategories().get(holder.getCategoryId());
@@ -88,11 +84,11 @@ public class GuiListener implements Listener {
             return;
         }
         if (slot == config.getPrevSlot()) {
-            ItemMenu.open(player, config, category, holder.getPage() - 1, prog);
+            ItemMenu.open(player, config, category, holder.getPage() - 1, prog, plugin.getAutoSellManager());
             return;
         }
         if (slot == config.getNextSlot()) {
-            ItemMenu.open(player, config, category, holder.getPage() + 1, prog);
+            ItemMenu.open(player, config, category, holder.getPage() + 1, prog, plugin.getAutoSellManager());
             return;
         }
         if (slot == config.getPageInfoSlot()) return;
@@ -103,10 +99,18 @@ public class GuiListener implements Listener {
         int index = holder.getPage() * 45 + slot;
         if (index < 0 || index >= sorted.size()) return;
 
-        sellItem(player, sorted.get(index));
+        ItemConfig item = sorted.get(index);
+
+        if (click.isRightClick() || click == ClickType.SHIFT_LEFT) {
+            toggleAutoSell(player, item);
+            ItemMenu.open(player, config, category, holder.getPage(), prog, plugin.getAutoSellManager());
+            return;
+        }
+
+        sellItem(player, item);
     }
 
-    private void handleSearchClick(Player player, BuyerHolder holder, int slot) {
+    private void handleSearchClick(Player player, BuyerHolder holder, int slot, ClickType click) {
         BuyerConfig config = plugin.getBuyerConfig();
         ProgressionManager prog = plugin.getProgressionManager();
         String query = holder.getSearchQuery();
@@ -116,11 +120,11 @@ public class GuiListener implements Listener {
             return;
         }
         if (slot == 45) {
-            SearchMenu.open(player, config, query, holder.getPage() - 1, prog);
+            SearchMenu.open(player, config, query, holder.getPage() - 1, prog, plugin.getAutoSellManager());
             return;
         }
         if (slot == 48) {
-            SearchMenu.open(player, config, query, holder.getPage() + 1, prog);
+            SearchMenu.open(player, config, query, holder.getPage() + 1, prog, plugin.getAutoSellManager());
             return;
         }
         if (slot == 53 || slot >= 45) return;
@@ -133,7 +137,12 @@ public class GuiListener implements Listener {
         for (CategoryConfig cat : config.getCategories().values()) {
             for (ItemConfig item : cat.getItems().values()) {
                 if (item.getMaterial() == clicked.getType()) {
-                    sellItem(player, item);
+                    if (click.isRightClick() || click == ClickType.SHIFT_LEFT) {
+                        toggleAutoSell(player, item);
+                        SearchMenu.open(player, config, query, holder.getPage(), prog, plugin.getAutoSellManager());
+                    } else {
+                        sellItem(player, item);
+                    }
                     return;
                 }
             }
@@ -146,6 +155,14 @@ public class GuiListener implements Listener {
         }
     }
 
+    private void toggleAutoSell(Player player, ItemConfig item) {
+        AutoSellManager as = plugin.getAutoSellManager();
+        if (as == null) return;
+        boolean now = as.toggle(player, item.getMaterial());
+        player.sendMessage("§7Автоскупка §f" + CategoryMenu.materialName(item.getMaterial())
+                + " §7— " + (now ? "§aВкл" : "§cВыкл"));
+    }
+
     private void sellItem(Player player, ItemConfig itemConfig) {
         Material material = itemConfig.getMaterial();
         Inventory inv = player.getInventory();
@@ -153,9 +170,7 @@ public class GuiListener implements Listener {
         int count = 0;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = inv.getItem(i);
-            if (stack != null && stack.getType() == material) {
-                count += stack.getAmount();
-            }
+            if (stack != null && stack.getType() == material) count += stack.getAmount();
         }
 
         if (count == 0) {
@@ -180,13 +195,12 @@ public class GuiListener implements Listener {
                 int take = Math.min(stack.getAmount(), remaining);
                 stack.setAmount(stack.getAmount() - take);
                 remaining -= take;
-                if (stack.getAmount() <= 0) {
-                    inv.setItem(i, null);
-                }
+                if (stack.getAmount() <= 0) inv.setItem(i, null);
             }
         }
 
-        player.sendMessage("§8✦ §aПродано §e" + count + " шт. §aза §e" + total + " §6монет §7(x" + String.format("%.2f", multiplier) + ")");
+        player.sendMessage("§8✦ §aПродано §e" + count + " шт. §aза §e" + ItemMenu.fmt(total)
+                + " §6монет §7(x" + ItemMenu.fmt(multiplier) + ")");
 
         Map<Material, Integer> sold = new HashMap<>();
         sold.put(material, count);
